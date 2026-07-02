@@ -1,0 +1,30 @@
+{
+  "name": "axist-pro---life-os",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node ./scripts/dev-secure.mjs",
+    "dev:vite": "vite",
+    "dev:secure": "node ./scripts/dev-secure.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "ai:usage": "node ./scripts/ai-usage-report.mjs",
+    "ai:proxy": "node ./server/ai-proxy.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.39.0",
+    "lucide-react": "^0.563.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "recharts": "^3.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}

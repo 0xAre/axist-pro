@@ -1,0 +1,7 @@
+{
+  "name": "AXIST Pro - Life OS",
+  "description": "A high-performance Life OS Planner featuring executive dashboards, academic tracking, strategic roadmaps, and AI-driven life analysis.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
