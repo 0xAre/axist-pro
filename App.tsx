@@ -121,15 +121,22 @@ const App: React.FC = () => {
     setData(loaded);
   }, []);
 
-  // Theme Handling
+  // Theme Handling — 'auto' mengikuti prefers-color-scheme OS (0.6)
   useEffect(() => {
-      if (data?.user) {
-          const html = document.documentElement;
-          if (data.user.theme === 'dark') {
-              html.classList.add('dark');
-          } else {
-              html.classList.remove('dark');
-          }
+      if (!data?.user) return;
+      const html = document.documentElement;
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const applyTheme = () => {
+          const isDark = data.user.theme === 'dark' || (data.user.theme === 'auto' && mq.matches);
+          html.classList.toggle('dark', isDark);
+      };
+      applyTheme();
+
+      // Saat auto: ikuti perubahan preferensi OS secara live
+      if (data.user.theme === 'auto') {
+          mq.addEventListener('change', applyTheme);
+          return () => mq.removeEventListener('change', applyTheme);
       }
   }, [data?.user.theme]);
 

@@ -1,8 +1,8 @@
 
 import { AppData, Holiday, UnifiedTask, UserState, Alarm, AlarmSettings } from '../types';
 
-const STORAGE_KEY = 'AXIST_PRO_DATA_V6';
-const OLD_STORAGE_KEY = 'AXIST_PRO_DATA_V5';
+export const STORAGE_KEY = 'AXIST_PRO_DATA_V6';
+export const OLD_STORAGE_KEY = 'AXIST_PRO_DATA_V5';
 
 // --- DATA SEED: HOLIDAYS (2025 & 2026 from SKB PDF) ---
 const SEED_HOLIDAYS: Holiday[] = [

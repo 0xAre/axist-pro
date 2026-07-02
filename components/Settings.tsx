@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { AppData, UserState } from '../types';
 import { playSound, fireConfetti } from '../services/sound';
+import { STORAGE_KEY } from '../services/storage';
 import {
     Save, Download, RotateCcw, Bell, BellRing, User, Moon, Sun, BookOpen,
     Zap, Database, Info, Search, ChevronRight, AlertTriangle,
@@ -69,6 +70,58 @@ const Settings: React.FC<Props> = ({ data, onSave, onReset }) => {
     const [searchHint, setSearchHint] = useState('');
     const contentRef = useRef<HTMLDivElement | null>(null);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    const importFileRef = useRef<HTMLInputElement | null>(null);
+
+    // 0.5 — Hitung pemakaian localStorage sungguhan (bukan angka hardcode)
+    const storageStats = useMemo(() => {
+        const QUOTA = 5 * 1024 * 1024; // asumsi kuota umum localStorage: 5MB
+        let core = 0, other = 0, rest = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i) || '';
+            const bytes = ((localStorage.getItem(key)?.length || 0) + key.length) * 2; // UTF-16 ≈ 2 byte/char
+            if (key.startsWith('AXIST_PRO_DATA')) core += bytes;
+            else if (key.toUpperCase().startsWith('AXIST')) other += bytes;
+            else rest += bytes;
+        }
+        return { core, other, rest, total: core + other + rest, quota: QUOTA };
+    }, [data]);
+
+    const fmtSize = (bytes: number) => bytes >= 1024 * 1024
+        ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${(bytes / 1024).toFixed(1)} KB`;
+    const pctOfQuota = (bytes: number) => Math.min(100, (bytes / storageStats.quota) * 100);
+
+    // 0.4 — Export data ke file JSON
+    const handleExportJson = () => {
+        playSound('click');
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `axist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    // 0.4 — Import data dari file JSON (menimpa data saat ini, dengan konfirmasi)
+    const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!parsed || typeof parsed !== 'object' || !parsed.user || !Array.isArray(parsed.tasks)) {
+                alert('File tidak valid: bukan file backup AXIST PRO.');
+                return;
+            }
+            if (!confirm('Import akan MENIMPA seluruh data saat ini dengan isi file backup. Lanjutkan?')) return;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            window.location.reload();
+        } catch {
+            alert('Gagal membaca file: format JSON tidak valid.');
+        }
+    };
 
     // Initialize form with defaults using nullish coalescing
     const [formData, setFormData] = useState<UserState>(() => ({
@@ -574,8 +627,8 @@ const Settings: React.FC<Props> = ({ data, onSave, onReset }) => {
             </div>
 
             <div className="pt-4 border-t border-slate-200 dark:border-white/10">
-                <button className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-semibold text-xs hover:underline">
-                    <Upload size={14} /> Import Schedule from .ics
+                <button disabled title="Belum tersedia — gunakan AI Scan di tab Strategy untuk import jadwal" className="flex items-center gap-2 text-slate-400 font-semibold text-xs opacity-60 cursor-not-allowed">
+                    <Upload size={14} /> Import Schedule from .ics (segera)
                 </button>
             </div>
         </div>
@@ -655,31 +708,32 @@ const Settings: React.FC<Props> = ({ data, onSave, onReset }) => {
                     <h3 className="font-bold text-lg text-slate-900 dark:text-white">Storage & Sync</h3>
                 </div>
 
-                {/* Mock Storage Bar */}
+                {/* Storage Bar — dihitung dari localStorage sungguhan (0.5) */}
                 <div className="space-y-2 mb-6">
                     <div className="flex justify-between text-xs font-bold text-slate-500">
-                        <span>Used: ~2.4 MB</span>
+                        <span>Used: {fmtSize(storageStats.total)}</span>
                         <span>Total: 5 MB (LocalStorage)</span>
                     </div>
                     <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex">
-                        <div className="w-[30%] bg-indigo-500 h-full"></div>
-                        <div className="w-[15%] bg-emerald-500 h-full"></div>
-                        <div className="w-[10%] bg-amber-500 h-full"></div>
+                        <div className="bg-indigo-500 h-full" style={{ width: `${pctOfQuota(storageStats.core)}%` }}></div>
+                        <div className="bg-emerald-500 h-full" style={{ width: `${pctOfQuota(storageStats.other)}%` }}></div>
+                        <div className="bg-amber-500 h-full" style={{ width: `${pctOfQuota(storageStats.rest)}%` }}></div>
                     </div>
                     <div className="flex gap-4 text-[10px] font-bold">
-                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-indigo-500"></div> Core</span>
-                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-emerald-500"></div> History</span>
-                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-amber-500"></div> Settings</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-indigo-500"></div> Data Utama ({fmtSize(storageStats.core)})</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-emerald-500"></div> Cache AXIST ({fmtSize(storageStats.other)})</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-amber-500"></div> Lainnya ({fmtSize(storageStats.rest)})</span>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button className="py-3 px-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <button onClick={handleExportJson} className="py-3 px-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors active:scale-95 flex items-center justify-center gap-2">
                         <Download size={14} /> Export JSON
                     </button>
-                    <button className="py-3 px-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <button onClick={() => importFileRef.current?.click()} className="py-3 px-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors active:scale-95 flex items-center justify-center gap-2">
                         <Upload size={14} /> Import Data
                     </button>
+                    <input ref={importFileRef} type="file" accept="application/json,.json" onChange={handleImportJson} className="hidden" />
                 </div>
             </div>
 
@@ -713,13 +767,13 @@ const Settings: React.FC<Props> = ({ data, onSave, onReset }) => {
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Version 2.1.0 (Stable)</p>
             </div>
             <div className="flex flex-col gap-2 max-w-xs mx-auto">
-                <button className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors active:scale-95">
-                    Cek Pembaruan
+                <button disabled title="Belum tersedia — update manual via git pull" className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold opacity-50 cursor-not-allowed">
+                    Cek Pembaruan (segera)
                 </button>
-                <button className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors active:scale-95">
+                <button onClick={() => window.open('https://github.com/0xAre/axist-pro/commits/master', '_blank', 'noopener')} className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors active:scale-95">
                     Changelog
                 </button>
-                <button className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors active:scale-95 text-rose-500">
+                <button onClick={() => window.open('https://github.com/0xAre/axist-pro/issues/new', '_blank', 'noopener')} className="py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors active:scale-95 text-rose-500">
                     Laporkan Bug
                 </button>
             </div>
