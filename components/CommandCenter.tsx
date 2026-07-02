@@ -83,6 +83,11 @@ const CommandCenter: React.FC<Props> = ({ isOpen, onClose, initialMode = 'routin
             if (initialData.date) setExtra(initialData.date);
             if (initialData.day !== undefined) setSelectA(initialData.day.toString());
             if (initialData.time) setExtra(initialData.time);
+            // Pre-fill dari AI Strategic Plan (mode task)
+            if (initialMode === 'task') {
+                if (initialData.title) setTitle(initialData.title);
+                if (initialData.priority) setSelectA(initialData.priority);
+            }
             
             // Set Context Banner
             if (initialData.context) setContextInfo(initialData.context);

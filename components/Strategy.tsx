@@ -4,12 +4,12 @@ import { AppData, Holiday } from '../types';
 import {
     ChevronLeft, ChevronRight, Target, Flag, Crosshair,
     Zap, Sparkles, Loader2, CheckCircle2, AlertTriangle,
-    Lightbulb, Send, Calendar as CalendarIcon, 
-    Briefcase, AlertCircle, CalendarDays, Terminal, 
-    Activity, Shield, ScanLine, Upload, FileText
+    Lightbulb, Send, Calendar as CalendarIcon,
+    Briefcase, AlertCircle, CalendarDays, Terminal,
+    Activity, Shield, ScanLine, Upload, FileText, Plus, RotateCcw
 } from 'lucide-react';
 import { playSound } from '../services/sound';
-import { ParsedSchedule, parseScheduleDocument } from '../services/gemini';
+import { ParsedSchedule, parseScheduleDocument, generateStrategicPlan, StrategicItem } from '../services/gemini';
 import { getIsoDate } from '../selectors/date';
 import {
     getCalendarGrid,
@@ -39,6 +39,8 @@ const Strategy: React.FC<Props> = ({ data, onOpenCommand, onImportSchedule }) =>
     // AI States
     const [aiPrompt, setAiPrompt] = useState('');
     const [isGenerating, setIsGenerating] = useState(false);
+    const [generatedPlan, setGeneratedPlan] = useState<StrategicItem[] | null>(null);
+    const [aiError, setAiError] = useState<string | null>(null);
     const [isScanning, setIsScanning] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -75,16 +77,37 @@ const Strategy: React.FC<Props> = ({ data, onOpenCommand, onImportSchedule }) =>
     };
 
     // --- LOGIC: AI TEXT GENERATION ---
-    const handleAiGenerate = () => {
-        if (!aiPrompt) return;
+    const handleAiGenerate = async () => {
+        if (!aiPrompt || aiPrompt.trim().length < 5) return;
         setIsGenerating(true);
+        setAiError(null);
         playSound('click');
-        setTimeout(() => {
-            setIsGenerating(false);
+
+        const plan = await generateStrategicPlan(aiPrompt);
+        setIsGenerating(false);
+
+        if (plan && plan.length > 0) {
+            setGeneratedPlan(plan);
             playSound('success');
-            alert("Strategic Plan Generated! (Simulation)");
-            setAiPrompt('');
-        }, 2000);
+        } else {
+            setAiError('AI gagal menyusun rencana. Pastikan AI proxy berjalan, lalu coba lagi.');
+        }
+    };
+
+    const handleAddPlanItem = (item: StrategicItem) => {
+        playSound('click');
+        onOpenCommand('task', {
+            title: item.title,
+            date: item.deadline,
+            priority: item.priority,
+            context: `AI Plan: ${item.type === 'milestone' ? 'Milestone' : 'Task'}`,
+        });
+    };
+
+    const handleResetPlan = () => {
+        setGeneratedPlan(null);
+        setAiPrompt('');
+        setAiError(null);
     };
 
     // --- LOGIC: AI DOCUMENT SCANNING ---
@@ -363,12 +386,36 @@ const Strategy: React.FC<Props> = ({ data, onOpenCommand, onImportSchedule }) =>
                                             Describe your goal, and the AI will help break it down into actionable steps.
                                         </p>
                                     </div>
-                                    <textarea
-                                        value={aiPrompt}
-                                        onChange={(e) => setAiPrompt(e.target.value)}
-                                        placeholder="What do you want to achieve?"
-                                        className="flex-1 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 outline-none focus:border-indigo-500 resize-none mb-3"
-                                    />
+                                    {generatedPlan ? (
+                                        <div className="flex-1 overflow-y-auto space-y-2 mb-3 custom-scrollbar">
+                                            {generatedPlan.map((item, i) => (
+                                                <div key={i} className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{item.title}</p>
+                                                        <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                                                            {item.type === 'milestone' ? 'Milestone' : 'Task'} • {item.deadline} • {item.priority}
+                                                        </p>
+                                                    </div>
+                                                    <button onClick={() => handleAddPlanItem(item)} title="Tambah sebagai task" className="p-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex-none transition-colors">
+                                                        <Plus size={14} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                            <button onClick={handleResetPlan} className="w-full flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-indigo-500 py-1.5 transition-colors">
+                                                <RotateCcw size={11} /> Buat rencana baru
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <textarea
+                                            value={aiPrompt}
+                                            onChange={(e) => setAiPrompt(e.target.value)}
+                                            placeholder="What do you want to achieve?"
+                                            className="flex-1 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 outline-none focus:border-indigo-500 resize-none mb-3"
+                                        />
+                                    )}
+                                    {aiError && (
+                                        <p className="text-[11px] font-semibold text-rose-500 mb-2 flex items-center gap-1.5"><AlertCircle size={12} /> {aiError}</p>
+                                    )}
                                 </div>
                             )}
 
@@ -401,7 +448,7 @@ const Strategy: React.FC<Props> = ({ data, onOpenCommand, onImportSchedule }) =>
                                 </button>
                             )}
                             {consoleMode === 'ARCHITECT' && (
-                                <button onClick={handleAiGenerate} disabled={!aiPrompt || isGenerating} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold tracking-wide shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
+                                <button onClick={handleAiGenerate} disabled={!aiPrompt || isGenerating || !!generatedPlan} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold tracking-wide shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
                                     {isGenerating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                                     {isGenerating ? 'PROCESSING...' : 'GENERATE PLAN'}
                                 </button>
