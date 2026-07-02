@@ -32,9 +32,6 @@ interface Props {
 }
 
 const Daily: React.FC<Props> = ({ data, onUpdateTask, onToggleRoutine, onDeleteRoutine, onOpenCommand, onAdd }) => {
-  // Defensive check to prevent crash if data is undefined
-  if (!data) return null;
-
   const [viewMode, setViewMode] = useState<'list' | 'matrix'>('list');
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
@@ -58,14 +55,15 @@ const Daily: React.FC<Props> = ({ data, onUpdateTask, onToggleRoutine, onDeleteR
   };
 
   // --- LOGIC: Total Unification ---
+  // Null-safe: guard `!data` baru boleh return SETELAH semua hooks (Rules of Hooks)
   const now = new Date();
   const todayISO = getIsoDate(now);
-  const activeTasks = getActiveActionableTasks(data);
-  const completedTasks = getCompletedActionableTasks(data);
-  const routines = getRoutineTasks(data);
-  const progressSummary = getDailyProgressSummary(data, now);
-  const todaysScheduledRoutines = progressSummary.scheduledRoutines;
-  const progress = progressSummary.progress;
+  const activeTasks = data ? getActiveActionableTasks(data) : [];
+  const completedTasks = data ? getCompletedActionableTasks(data) : [];
+  const routines = data ? getRoutineTasks(data) : [];
+  const progressSummary = data ? getDailyProgressSummary(data, now) : null;
+  const todaysScheduledRoutines = progressSummary ? progressSummary.scheduledRoutines : [];
+  const progress = progressSummary ? progressSummary.progress : 0;
 
   // 4. UNIFIED LIST GENERATION
   const unifiedList = useMemo(() => {
@@ -143,6 +141,9 @@ const Daily: React.FC<Props> = ({ data, onUpdateTask, onToggleRoutine, onDeleteR
   };
 
     const categories = useMemo(() => ['all', ...TASK_CATEGORY_ORDER], []);
+
+  // Defensive check — diletakkan setelah semua hooks agar tidak melanggar Rules of Hooks
+  if (!data) return null;
 
   // AI Logic Handlers
   const handleGenerate = async () => {
