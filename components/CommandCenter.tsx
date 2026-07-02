@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Clock, Calendar, Briefcase, GraduationCap, Zap, DollarSign, Wallet, Bell, BellRing, Music2, Repeat, CheckCircle, Plus, Trash2, ShoppingBag, Info } from 'lucide-react';
 import { playSound } from '../services/sound';
-import { ReminderConfig } from '../types';
+import { ReminderConfig, UserState } from '../types';
 import { getTodayIsoDate } from '../selectors/date';
 import { TASK_CATEGORY_OPTIONS } from '../selectors/tasks';
 
@@ -14,9 +14,10 @@ interface Props {
     initialMode?: InputMode;
     initialData?: any; // Data dari AI atau Context Calendar
     onAdd: (type: InputMode, data: any) => void;
+    user: UserState;
 }
 
-const CommandCenter: React.FC<Props> = ({ isOpen, onClose, initialMode = 'routine', initialData, onAdd }) => {
+const CommandCenter: React.FC<Props> = ({ isOpen, onClose, initialMode = 'routine', initialData, onAdd, user }) => {
     const [mode, setMode] = useState<InputMode>(initialMode);
     
     // Form States
@@ -364,7 +365,7 @@ const CommandCenter: React.FC<Props> = ({ isOpen, onClose, initialMode = 'routin
                                             <span className="text-xs text-slate-300">{item.name}</span>
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-xs font-mono text-slate-400">{new Intl.NumberFormat(data.user.language === 'Indonesian' ? 'id-ID' : 'en-US', { style: 'currency', currency: data.user.currency || 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(item.price)}</span>
+                                            <span className="text-xs font-mono text-slate-400">{new Intl.NumberFormat(user.language === 'Indonesian' ? 'id-ID' : 'en-US', { style: 'currency', currency: user.currency || 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(item.price)}</span>
                                             <button onClick={() => handleRemoveTxItem(idx)} className="text-slate-500 hover:text-rose-500"><Trash2 size={12}/></button>
                                         </div>
                                     </div>

@@ -803,6 +803,7 @@ const App: React.FC = () => {
                 initialMode={commandMode}
                 initialData={commandInitialData}
                 onAdd={handleUniversalAdd}
+                user={data.user}
               />
           </Suspense>
       )}
