@@ -43,6 +43,10 @@ const ALLOWED_ORIGINS = (mergedEnv.AI_PROXY_ALLOWED_ORIGINS || 'http://localhost
   .map((s) => s.trim())
   .filter(Boolean);
 
+// Strava OAuth (Fase 7 — Health). Buat API app di https://www.strava.com/settings/api
+const STRAVA_CLIENT_ID = mergedEnv.STRAVA_CLIENT_ID || '';
+const STRAVA_CLIENT_SECRET = mergedEnv.STRAVA_CLIENT_SECRET || '';
+
 const MAX_BODY_BYTES = Math.max(1_000_000, Number(mergedEnv.AI_PROXY_MAX_BODY_BYTES || 12_000_000));
 const RATE_LIMIT_WINDOW_MS = Math.max(10_000, Number(mergedEnv.AI_PROXY_RATE_WINDOW_MS || 60_000));
 const RATE_LIMIT_MAX = Math.max(5, Number(mergedEnv.AI_PROXY_RATE_MAX || 30));
@@ -295,6 +299,127 @@ const routeHandlers = {
           : [],
     };
   },
+
+  '/api/ai/health-insight': async (body) => {
+    const summary = String(body.summary || '').trim();
+    if (summary.length < 10) {
+      throw new Error('Summary is too short');
+    }
+    if (summary.length > 4000) {
+      throw new Error('Summary is too long');
+    }
+
+    const output = await callGroq({
+      model: MODEL_TEXT,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'You are a supportive fitness coach. Return strict JSON object: {"insight": string}. The insight is 3-5 sentences in Bahasa Indonesia: analyze the workout data, highlight progress or gaps, and give one concrete suggestion for next week. Be encouraging but honest.',
+        },
+        {
+          role: 'user',
+          content: `Data olahraga saya:\n${summary}`,
+        },
+      ],
+      maxTokens: 700,
+    });
+
+    return { insight: String(output.insight || '') };
+  },
+
+  // ===== STRAVA OAUTH (Fase 7 — Health) =====
+  // Token exchange harus di server karena butuh client_secret.
+  '/api/strava/exchange': async (body) => {
+    if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET) {
+      throw new Error('Strava is not configured');
+    }
+    const code = String(body.code || '').trim();
+    if (!code || code.length > 200) {
+      throw new Error('Invalid code');
+    }
+
+    const response = await fetch('https://www.strava.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: STRAVA_CLIENT_ID,
+        client_secret: STRAVA_CLIENT_SECRET,
+        code,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error('Strava token exchange failed');
+    }
+    return {
+      accessToken: payload.access_token,
+      refreshToken: payload.refresh_token,
+      expiresAt: payload.expires_at,
+      athlete: payload.athlete
+        ? { id: payload.athlete.id, name: `${payload.athlete.firstname || ''} ${payload.athlete.lastname || ''}`.trim() }
+        : null,
+    };
+  },
+
+  '/api/strava/refresh': async (body) => {
+    if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET) {
+      throw new Error('Strava is not configured');
+    }
+    const refreshToken = String(body.refreshToken || '').trim();
+    if (!refreshToken || refreshToken.length > 200) {
+      throw new Error('Invalid refresh token');
+    }
+
+    const response = await fetch('https://www.strava.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: STRAVA_CLIENT_ID,
+        client_secret: STRAVA_CLIENT_SECRET,
+        refresh_token: refreshToken,
+        grant_type: 'refresh_token',
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error('Strava token refresh failed');
+    }
+    return {
+      accessToken: payload.access_token,
+      refreshToken: payload.refresh_token,
+      expiresAt: payload.expires_at,
+    };
+  },
+
+  // Proxy list aktivitas — API Strava tidak mengirim header CORS, jadi browser tidak
+  // bisa memanggilnya langsung.
+  '/api/strava/activities': async (body) => {
+    const accessToken = String(body.accessToken || '').trim();
+    if (!accessToken || accessToken.length > 200) {
+      throw new Error('Invalid access token');
+    }
+
+    const response = await fetch('https://www.strava.com/api/v3/athlete/activities?per_page=60', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error('Strava activities fetch failed');
+    }
+    return {
+      activities: (Array.isArray(payload) ? payload : []).map((a) => ({
+        id: a.id,
+        name: a.name,
+        type: a.sport_type || a.type,
+        startDate: a.start_date_local || a.start_date,
+        movingTimeSec: a.moving_time,
+        distanceM: a.distance,
+        calories: a.kilojoules ? Math.round(a.kilojoules * 0.239) : undefined,
+      })),
+    };
+  },
 };
 
 const handleCors = (req, res) => {
@@ -348,6 +473,23 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // Konfigurasi Strava untuk client (client_id tidak rahasia; secret TIDAK pernah keluar)
+    if (url === '/api/strava/config' && req.method === 'GET') {
+      jsonResponse(
+        res,
+        200,
+        {
+          ok: true,
+          data: {
+            configured: Boolean(STRAVA_CLIENT_ID && STRAVA_CLIENT_SECRET),
+            clientId: STRAVA_CLIENT_ID || null,
+          },
+        },
+        cors.headers || {}
+      );
+      return;
+    }
+
     if (req.method !== 'POST') {
       jsonResponse(res, 405, { error: 'Method not allowed' }, cors.headers || {});
       return;
@@ -359,7 +501,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (!API_KEY) {
+    // Groq API key hanya wajib untuk route AI; route Strava punya kredensial sendiri
+    if (url.startsWith('/api/ai/') && !API_KEY) {
       jsonResponse(res, 503, { error: 'AI proxy key is not configured' }, cors.headers || {});
       return;
     }
