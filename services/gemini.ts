@@ -1,5 +1,4 @@
 import { GeneratedActivity } from '../types';
-import { getIsoDate, getTodayIsoDate } from '../selectors/date';
 
 const API_PREFIX = '/api/ai';
 const CACHE_PREFIX = 'AXIST_AI_CACHE::';
@@ -37,23 +36,6 @@ export interface StrategicItem {
   type: 'milestone' | 'task';
   priority: 'high' | 'medium';
 }
-
-const MOCK_RECEIPT_DATA: ReceiptData = {
-  merchant: 'Receipt Scanner (Fallback)',
-  amount: 0,
-  date: getTodayIsoDate(),
-  category: 'other',
-  items: [],
-};
-
-const MOCK_SCHEDULE_DATA: ParsedSchedule = {
-  classes: [
-    { name: 'Artificial Intelligence', day: 1, time: '08:00', room: 'B-101' },
-    { name: 'Software Engineering', day: 1, time: '10:35', room: 'Lab 2' },
-  ],
-  exams: [],
-  tasks: [{ title: 'Complete Lab Report', date: getIsoDate(new Date(Date.now() + 86400000 * 2)) }],
-};
 
 export const getAIMode = (): { fallback: boolean; reason: string } => {
   const enabled =
@@ -228,9 +210,10 @@ export const analyzeReceipt = async (base64Image: string): Promise<ReceiptData |
       })
     );
 
-    return result || MOCK_RECEIPT_DATA;
+    // 0.8 — Jangan fallback diam-diam ke data palsu: null = gagal, caller wajib memberi tahu user
+    return result;
   } catch {
-    return MOCK_RECEIPT_DATA;
+    return null;
   }
 };
 
@@ -246,9 +229,10 @@ export const parseScheduleDocument = async (base64Data: string): Promise<ParsedS
       })
     );
 
-    return result || MOCK_SCHEDULE_DATA;
+    // 0.8 — Jangan fallback diam-diam ke jadwal palsu: null = gagal, caller wajib memberi tahu user
+    return result;
   } catch {
-    return MOCK_SCHEDULE_DATA;
+    return null;
   }
 };
 

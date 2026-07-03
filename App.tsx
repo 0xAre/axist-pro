@@ -754,6 +754,7 @@ const App: React.FC = () => {
           onOpenCommand={openCommand}
           onSaveAlarms={(alarms) => setData({...data, alarms})}
           onSaveAlarmSettings={(settings) => setData({...data, alarmSettings: settings})}
+          onOpenZen={() => setZenOpen(true)}
       />;
       case 'academic': return <Academic 
           data={data} 

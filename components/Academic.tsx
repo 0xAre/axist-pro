@@ -45,6 +45,10 @@ const Academic: React.FC<Props> = ({
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const fullDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  // Durasi pomodoro dari Settings (0.7) — fallback 25/5 menit jika belum diatur
+  const pomodoroWork = data.user.productivitySettings?.pomodoro?.work || 25;
+  const pomodoroBreak = data.user.productivitySettings?.pomodoro?.break || 5;
+
   // Timer Logic
   useEffect(() => {
       const tick = () => {
@@ -52,7 +56,7 @@ const Academic: React.FC<Props> = ({
           const now = new Date();
           if (isTimerActive) {
               setTimerDuration(prev => {
-                  const limit = isBreak ? 5 * 60 : 25 * 60;
+                  const limit = (isBreak ? pomodoroBreak : pomodoroWork) * 60;
                   if (prev + 1 >= limit) {
                       playSound('success');
                       sendNotification(isBreak ? "Break Over" : "Session Complete", "Time to switch modes!");
@@ -65,7 +69,7 @@ const Academic: React.FC<Props> = ({
       };
       const interval = setInterval(tick, 1000);
       return () => clearInterval(interval);
-  }, [isTimerActive, isBreak]);
+  }, [isTimerActive, isBreak, pomodoroWork, pomodoroBreak]);
 
   useEffect(() => {
       requestNotificationPermission();

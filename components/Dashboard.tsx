@@ -20,7 +20,6 @@ import {
     getWeeklyCompletionDelta,
     getWeeklyCompletionSeries,
 } from '../selectors/tasks';
-import ZenMode from './ZenMode';
 import AlarmManager from './AlarmManager';
 
 interface Props {
@@ -32,19 +31,20 @@ interface Props {
   onOpenCommand: (mode: 'task' | 'class' | 'assignment' | 'asset' | 'transaction') => void;
   onSaveAlarms: (alarms: Alarm[]) => void;
   onSaveAlarmSettings: (settings: AlarmSettings) => void;
+  onOpenZen: () => void;
 }
 
-const Dashboard: React.FC<Props> = ({ 
-  data, 
-  onAddTask, 
+const Dashboard: React.FC<Props> = ({
+  data,
+  onAddTask,
   onUpdateTask,
-  onNavigate, 
-  onOpenCommand, 
-  onSaveAlarms, 
-  onSaveAlarmSettings 
+  onNavigate,
+  onOpenCommand,
+  onSaveAlarms,
+  onSaveAlarmSettings,
+  onOpenZen
 }) => {
   const [quote, setQuote] = useState<string>("");
-  const [zenOpen, setZenOpen] = useState(false);
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   
@@ -154,8 +154,8 @@ const Dashboard: React.FC<Props> = ({
   return (
         <div className="w-full h-full flex flex-col p-4 md:p-6 pb-24 md:pb-6 overflow-hidden bg-slate-50 dark:bg-[#0B0F19] animate-in fade-in duration-500">
       
-      <ZenMode isOpen={zenOpen} onClose={() => setZenOpen(false)} />
-      <AlarmManager 
+      {/* ZenMode kini single-instance di App level (0.9) — dibuka via onOpenZen */}
+      <AlarmManager
         isOpen={alarmOpen} 
         onClose={() => setAlarmOpen(false)} 
         alarms={data.alarms || []} 
@@ -577,7 +577,7 @@ const Dashboard: React.FC<Props> = ({
                         <Activity size={16} /> <span className="text-xs font-bold">Expense</span>
                     </button>
                     <button 
-                        onClick={() => setZenOpen(true)} 
+                        onClick={onOpenZen}
                         className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2 active:scale-95"
                     >
                         <Layout size={16} /> <span className="text-xs font-bold">Zen</span>
