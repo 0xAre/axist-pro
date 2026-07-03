@@ -514,6 +514,27 @@ const Settings: React.FC<Props> = ({ data, onSave, onReset }) => {
                 </button>
             </div>
 
+            {/* Telegram Reminder (Fase 7) */}
+            <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                <div className="flex items-center gap-3 mb-2">
+                    <div className="p-2 bg-sky-100 dark:bg-sky-500/20 rounded-lg text-sky-600 dark:text-sky-400 text-sm font-black">✈</div>
+                    <div>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">Pengingat Telegram</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Alert tugas deadline via bot Telegram (butuh cloud aktif)</p>
+                    </div>
+                </div>
+                <input
+                    type="text"
+                    value={formData.telegramChatId || ''}
+                    onChange={e => setFormData(prev => ({ ...prev, telegramChatId: e.target.value }))}
+                    placeholder="Telegram Chat ID — mis. 123456789"
+                    className="w-full mt-1 bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                />
+                <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    Cara dapat Chat ID: kirim pesan ke <span className="font-mono text-indigo-500">@userinfobot</span> di Telegram, salin angka ID-nya ke sini. Reminder dikirim otomatis tiap pagi lewat cloud (Supabase Edge Function).
+                </p>
+            </div>
+
             <div className={`space-y-4 ${!formData.notifications?.master ? 'opacity-50 pointer-events-none' : ''}`}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Category: Tasks */}
