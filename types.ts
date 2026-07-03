@@ -1,5 +1,16 @@
 
-export type NavigationTab = 'dashboard' | 'academic' | 'daily' | 'strategy' | 'analysis' | 'finance' | 'settings';
+export type NavigationTab = 'dashboard' | 'academic' | 'daily' | 'strategy' | 'analysis' | 'finance' | 'settings' | 'cloud' | 'music';
+
+// --- MUSIC (Fase 6) ---
+export interface MusicLink {
+  id: string;
+  title: string;
+  url: string;               // URL asli yang di-paste user
+  type: 'spotify' | 'youtube';
+  embedUrl: string;          // src iframe hasil parse
+  kind: 'track' | 'album' | 'playlist' | 'video' | 'episode' | 'show' | 'artist';
+  addedAt: string;           // ISO date
+}
 
 // --- ENHANCED HOLIDAY SYSTEM ---
 export interface Holiday {
@@ -241,7 +252,10 @@ export interface AppData {
   
   // User State
   user: UserState;
-  
+
+  // Music (Fase 6) — playlist link Spotify/YouTube, ikut ter-backup ke cloud
+  musicLinks: MusicLink[];
+
   // Legacy/Transient fields (maintained for now, cleaned in Phase 5)
   setupComplete: boolean;
   

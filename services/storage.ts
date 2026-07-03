@@ -76,6 +76,7 @@ const DEFAULT_STATE: AppData = {
     alarms: [],
     alarmSettings: DEFAULT_ALARM_SETTINGS,
     user: DEFAULT_USER,
+    musicLinks: [],
     setupComplete: false
 };
 
@@ -174,7 +175,40 @@ const migrateV5toV6 = (oldData: any): AppData => {
             }
         },
         user: { ...DEFAULT_USER, ...oldData.user }, // Merge user data
+        musicLinks: [],
         setupComplete: oldData.setupComplete || false
+    };
+};
+
+/**
+ * Validasi + normalisasi AppData dari sumber eksternal (cloud pull / import file).
+ * Return null jika bentuknya bukan AppData yang valid — mencegah payload rusak mem-brick app.
+ */
+export const normalizeExternalData = (raw: unknown): AppData | null => {
+    if (!raw || typeof raw !== 'object') return null;
+    const parsed = raw as any;
+    if (!parsed.user || typeof parsed.user !== 'object') return null;
+    if (!Array.isArray(parsed.tasks)) return null;
+
+    return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        version: 6,
+        holidays: SEED_HOLIDAYS,
+        alarmSettings: {
+            ...DEFAULT_ALARM_SETTINGS,
+            ...(parsed.alarmSettings || {}),
+            quietHours: {
+                ...DEFAULT_ALARM_SETTINGS.quietHours,
+                ...(parsed.alarmSettings?.quietHours || {})
+            },
+            notificationBatching: {
+                ...DEFAULT_ALARM_SETTINGS.notificationBatching,
+                ...(parsed.alarmSettings?.notificationBatching || {})
+            }
+        },
+        user: { ...DEFAULT_USER, ...parsed.user },
+        musicLinks: Array.isArray(parsed.musicLinks) ? parsed.musicLinks : [],
     };
 };
 
