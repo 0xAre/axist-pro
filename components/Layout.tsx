@@ -1,10 +1,10 @@
 
 import React, { useState } from 'react';
 import { NavigationTab, UserState } from '../types';
-import { 
-  LayoutDashboard, BookOpen, CheckSquare, Compass, Wallet, Activity, 
+import {
+  LayoutDashboard, BookOpen, CheckSquare, Compass, Wallet, Activity,
   Settings, Play, ShieldCheck, Sun, Moon,
-  MoreHorizontal, X, Search
+  MoreHorizontal, X, Search, Music2, Cloud
 } from 'lucide-react';
 import { playSound } from '../services/sound';
 
@@ -30,6 +30,8 @@ const Layout: React.FC<Props> = ({ currentTab, onTabChange, children, user, onZe
   const secondaryTabs: { id: NavigationTab; icon: React.ReactNode; label: string }[] = [
     { id: 'finance', icon: <Wallet size={20} />, label: 'Money' },
     { id: 'analysis', icon: <Activity size={20} />, label: 'Analysis' },
+    { id: 'music', icon: <Music2 size={20} />, label: 'Music' },
+    { id: 'cloud', icon: <Cloud size={20} />, label: 'Cloud' },
     { id: 'settings', icon: <Settings size={20} />, label: 'Settings' },
   ];
 
@@ -40,6 +42,8 @@ const Layout: React.FC<Props> = ({ currentTab, onTabChange, children, user, onZe
         { id: 'strategy', icon: <Compass size={18} />, label: 'Plan' },
         { id: 'finance', icon: <Wallet size={18} />, label: 'Money' },
         { id: 'analysis', icon: <Activity size={18} />, label: 'Analysis' },
+        { id: 'music', icon: <Music2 size={18} />, label: 'Music' },
+        { id: 'cloud', icon: <Cloud size={18} />, label: 'Cloud' },
         { id: 'settings', icon: <Settings size={18} />, label: 'Settings' },
     ];
 
@@ -53,6 +57,8 @@ const Layout: React.FC<Props> = ({ currentTab, onTabChange, children, user, onZe
 
     const mobileSecondaryTabs: { id: NavigationTab; icon: React.ReactNode; label: string }[] = [
         { id: 'strategy', icon: <Compass size={20} />, label: 'Plan' },
+        { id: 'music', icon: <Music2 size={20} />, label: 'Music' },
+        { id: 'cloud', icon: <Cloud size={20} />, label: 'Cloud' },
         { id: 'settings', icon: <Settings size={20} />, label: 'Settings' },
     ];
 

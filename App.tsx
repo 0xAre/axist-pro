@@ -20,6 +20,8 @@ const Settings = lazy(() => import('./components/Settings'));
 const Onboarding = lazy(() => import('./components/Onboarding'));
 const CommandCenter = lazy(() => import('./components/CommandCenter'));
 const ZenMode = lazy(() => import('./components/ZenMode'));
+const Music = lazy(() => import('./components/Music'));
+const Cloud = lazy(() => import('./components/Cloud'));
 
 const RESCHEDULE_PROMPT_KEY = 'AXIST_RESCHEDULE_PROMPT_DATE';
 const ROUTINE_DAY_MIGRATION_KEY = 'AXIST_ROUTINE_DAYMAP_V2';
@@ -777,6 +779,12 @@ const App: React.FC = () => {
       case 'strategy': return <Strategy data={data} onOpenCommand={openCommand} onImportSchedule={handleImportSchedule} />;
       case 'analysis': return <Analysis data={data} />;
       case 'settings': return <Settings data={data} onSave={handleSaveUser} onReset={handleReset} />;
+      case 'music': return <Music
+          links={data.musicLinks || []}
+          onAddLink={(link) => setData(prev => prev ? { ...prev, musicLinks: [link, ...(prev.musicLinks || [])] } : prev)}
+          onDeleteLink={(id) => setData(prev => prev ? { ...prev, musicLinks: (prev.musicLinks || []).filter(l => l.id !== id) } : prev)}
+      />;
+      case 'cloud': return <Cloud data={data} onRestore={(restored) => setData(restored)} />;
       default: return null;
     }
   };
