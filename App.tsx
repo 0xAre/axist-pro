@@ -1,8 +1,10 @@
 
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import Layout from './components/Layout';
-import { AppData, NavigationTab, UnifiedTask, UserState, ScheduleItem, Alarm, AlarmSettings } from './types';
+import { AppData, NavigationTab, UnifiedTask, UserState, ScheduleItem, Alarm, AlarmSettings, NowPlaying } from './types';
 import { loadData, saveData } from './services/storage';
+import { exchangeCode } from './services/strava';
+import GlobalPlayer from './components/GlobalPlayer';
 import { playSound, startAlarmLoop, stopAlarm, fireConfetti } from './services/sound';
 import { getAIMode, ParsedSchedule } from './services/gemini';
 import { sendNotification } from './services/notifications';
@@ -22,6 +24,8 @@ const CommandCenter = lazy(() => import('./components/CommandCenter'));
 const ZenMode = lazy(() => import('./components/ZenMode'));
 const Music = lazy(() => import('./components/Music'));
 const Cloud = lazy(() => import('./components/Cloud'));
+const Health = lazy(() => import('./components/Health'));
+const Projects = lazy(() => import('./components/Projects'));
 
 const RESCHEDULE_PROMPT_KEY = 'AXIST_RESCHEDULE_PROMPT_DATE';
 const ROUTINE_DAY_MIGRATION_KEY = 'AXIST_ROUTINE_DAYMAP_V2';
@@ -105,6 +109,8 @@ const App: React.FC = () => {
 
   // Global Zen Mode State
   const [isZenOpen, setZenOpen] = useState(false);
+  // Player global (Fase 7) — hidup di App level agar musik tidak berhenti saat pindah tab
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
 
   // Alarm State
   const [ringingAlarm, setRingingAlarm] = useState<Alarm | null>(null);
@@ -121,6 +127,21 @@ const App: React.FC = () => {
   useEffect(() => {
     const loaded = loadData();
     setData(loaded);
+  }, []);
+
+  // Strava OAuth callback (Fase 7) — Strava redirect balik ke origin dengan ?code&state
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('state') === 'strava-auth' && params.get('code')) {
+      exchangeCode(params.get('code')!).then(tokens => {
+        // Bersihkan query dari URL apapun hasilnya
+        window.history.replaceState({}, '', window.location.pathname);
+        if (tokens) {
+          setCurrentTab('health');
+          sendNotification('Strava Terhubung', `Halo ${tokens.athleteName || 'athlete'}! Buka tab Health untuk sync aktivitas.`);
+        }
+      });
+    }
   }, []);
 
   // Theme Handling — 'auto' mengikuti prefers-color-scheme OS (0.6)
@@ -783,8 +804,18 @@ const App: React.FC = () => {
           links={data.musicLinks || []}
           onAddLink={(link) => setData(prev => prev ? { ...prev, musicLinks: [link, ...(prev.musicLinks || [])] } : prev)}
           onDeleteLink={(id) => setData(prev => prev ? { ...prev, musicLinks: (prev.musicLinks || []).filter(l => l.id !== id) } : prev)}
+          nowPlaying={nowPlaying}
+          onPlay={setNowPlaying}
       />;
       case 'cloud': return <Cloud data={data} onRestore={(restored) => setData(restored)} />;
+      case 'health': return <Health
+          entries={data.health || []}
+          onUpdate={(entries) => setData(prev => prev ? { ...prev, health: entries } : prev)}
+      />;
+      case 'projects': return <Projects
+          projects={data.projects || []}
+          onUpdate={(projects) => setData(prev => prev ? { ...prev, projects } : prev)}
+      />;
       default: return null;
     }
   };
@@ -806,6 +837,9 @@ const App: React.FC = () => {
               <ZenMode isOpen={isZenOpen} onClose={() => setZenOpen(false)} tasks={data.tasks} />
           </Suspense>
       )}
+
+      {/* Player global — musik terus berputar saat pindah tab (Fase 7) */}
+      <GlobalPlayer nowPlaying={nowPlaying} onClose={() => setNowPlaying(null)} />
 
       {isCommandOpen && (
           <Suspense fallback={<ModuleFallback label="Loading command center..." />}>

@@ -77,6 +77,8 @@ const DEFAULT_STATE: AppData = {
     alarmSettings: DEFAULT_ALARM_SETTINGS,
     user: DEFAULT_USER,
     musicLinks: [],
+    projects: [],
+    health: [],
     setupComplete: false
 };
 
@@ -176,6 +178,8 @@ const migrateV5toV6 = (oldData: any): AppData => {
         },
         user: { ...DEFAULT_USER, ...oldData.user }, // Merge user data
         musicLinks: [],
+        projects: [],
+        health: [],
         setupComplete: oldData.setupComplete || false
     };
 };
@@ -209,6 +213,8 @@ export const normalizeExternalData = (raw: unknown): AppData | null => {
         },
         user: { ...DEFAULT_USER, ...parsed.user },
         musicLinks: Array.isArray(parsed.musicLinks) ? parsed.musicLinks : [],
+        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+        health: Array.isArray(parsed.health) ? parsed.health : [],
     };
 };
 

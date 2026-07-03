@@ -1,5 +1,5 @@
 
-export type NavigationTab = 'dashboard' | 'academic' | 'daily' | 'strategy' | 'analysis' | 'finance' | 'settings' | 'cloud' | 'music';
+export type NavigationTab = 'dashboard' | 'academic' | 'daily' | 'strategy' | 'analysis' | 'finance' | 'settings' | 'cloud' | 'music' | 'health' | 'projects';
 
 // --- MUSIC (Fase 6) ---
 export interface MusicLink {
@@ -10,6 +10,48 @@ export interface MusicLink {
   embedUrl: string;          // src iframe hasil parse
   kind: 'track' | 'album' | 'playlist' | 'video' | 'episode' | 'show' | 'artist';
   addedAt: string;           // ISO date
+}
+
+/** Player global (Fase 7) — state transient di App, TIDAK disimpan ke AppData. */
+export interface NowPlaying {
+  source: 'embed' | 'local' | 'bundled';
+  id: string;                // linkId (embed) / trackId (local) / path file (bundled)
+  title: string;
+  subtitle?: string;
+  embedUrl?: string;         // hanya embed
+  audioUrl?: string;         // bundled: /music/nama.mp3 (local di-resolve player dari IndexedDB)
+}
+
+// --- PROJECTS (Fase 7) ---
+export interface ProjectItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  status: 'active' | 'hold' | 'done';
+  deadline?: string;         // YYYY-MM-DD
+  items: ProjectItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// --- HEALTH (Fase 7) ---
+export interface HealthEntry {
+  id: string;
+  date: string;              // YYYY-MM-DD
+  type: 'run' | 'ride' | 'walk' | 'swim' | 'workout' | 'other';
+  title: string;
+  durationMin: number;
+  distanceKm?: number;
+  calories?: number;
+  notes?: string;
+  source: 'manual' | 'strava';
+  stravaId?: number;         // dedupe saat sync Strava
 }
 
 // --- ENHANCED HOLIDAY SYSTEM ---
@@ -108,7 +150,8 @@ export interface LifeBalance {
 export interface UserState {
   name: string;
   rank: string;
-  avatar: string; 
+  avatar: string;
+  telegramChatId?: string;   // Fase 7 — untuk pengingat tugas via Telegram (edge function) 
   avatarCollection: string;
   xp: number;
   level: number;
@@ -255,6 +298,10 @@ export interface AppData {
 
   // Music (Fase 6) — playlist link Spotify/YouTube, ikut ter-backup ke cloud
   musicLinks: MusicLink[];
+
+  // Fase 7 — Projects & Health, ikut ter-backup ke cloud
+  projects: Project[];
+  health: HealthEntry[];
 
   // Legacy/Transient fields (maintained for now, cleaned in Phase 5)
   setupComplete: boolean;
